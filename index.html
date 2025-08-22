@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Free Deposit Claim — Demo</title>
+  <meta name="description" content="Demo front‑end for a claim/reward flow. No real payments.">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* minimal tweaks */
+    .money-pill { @apply px-4 py-2 rounded-full border text-sm font-semibold cursor-pointer transition; }
+    .money-pill.active { @apply bg-black text-white border-black; }
+    .money-pill:not(.active) { @apply bg-white text-gray-800 border-gray-300 hover:border-gray-500; }
+    .card { @apply bg-white/80 backdrop-blur shadow-lg rounded-2xl p-6; }
+    .btn { @apply inline-flex items-center justify-center px-4 py-2 rounded-xl font-semibold shadow-sm border transition disabled:opacity-50 disabled:cursor-not-allowed; }
+    .btn-primary { @apply bg-black text-white border-black hover:opacity-90; }
+    .btn-ghost { @apply bg-white text-gray-800 border-gray-300 hover:border-gray-500; }
+    .chip { @apply text-xs px-2 py-1 rounded-full bg-gray-100 border border-gray-200 font-medium; }
+    .linkish { @apply text-indigo-600 hover:underline; }
+    .hidden-input { opacity: 0; position: absolute; inset: 0; cursor: pointer; }
+  </style>
+</head>
+<body class="min-h-screen bg-gradient-to-b from-gray-50 to-gray-100 text-gray-900">
+  <header class="sticky top-0 z-30 bg-white/70 backdrop-blur border-b">
+    <div class="max-w-5xl mx-auto px-4 py-3 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="h-9 w-9 rounded-xl bg-black text-white grid place-items-center font-black">₹</div>
+        <div>
+          <h1 class="font-black text-lg leading-tight">Free Deposit Claim <span class="chip ml-2">Demo</span></h1>
+          <p class="text-xs text-gray-500">Front‑end only — no real payments</p>
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button id="historyBtn" class="btn btn-ghost">View Claim History</button>
+        <button id="supportBtn" class="btn btn-ghost">Support</button>
+        <a class="btn btn-primary" href="#claim">Proceed to Claim</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-5xl mx-auto px-4 py-8 space-y-8">
+    <!-- Amount Selection -->
+    <section class="card">
+      <div class="flex items-center justify-between mb-4">
+        <h2 class="text-xl font-extrabold">Select an amount to claim</h2>
+        <span class="chip" id="selectedAmountChip">None</span>
+      </div>
+      <div class="flex flex-wrap gap-3" id="amountGroup">
+        <!-- amounts will be injected by JS -->
+      </div>
+      <div class="mt-6 flex items-center gap-3">
+        <a href="#claim" class="btn btn-primary">Proceed to Claim</a>
+        <button id="resetBtn" class="btn btn-ghost">Reset</button>
+      </div>
+    </section>
+
+    <!-- Claim Section -->
+    <section id="claim" class="card scroll-mt-28">
+      <h2 class="text-xl font-extrabold">Claim Your Reward</h2>
+      <p class="text-sm text-gray-600 mt-1">Upload QR & complete the tasks to unlock submission.</p>
+
+      <!-- Upload -->
+      <div class="mt-5 grid md:grid-cols-2 gap-6">
+        <div class="space-y-3">
+          <label class="block text-sm font-semibold">Upload Payment QR Code</label>
+          <div class="relative border-2 border-dashed rounded-2xl p-6 bg-gray-50">
+            <input id="qrInput" type="file" accept="image/*" class="hidden-input" />
+            <div class="pointer-events-none">
+              <div id="qrPreview" class="aspect-square rounded-xl bg-white grid place-items-center text-gray-400 text-sm">
+                Tap to choose image
+              </div>
+              <p id="qrName" class="mt-2 text-xs text-gray-500 line-clamp-1"></p>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tasks -->
+        <div class="space-y-3">
+          <label class="block text-sm font-semibold">Complete Tasks to Submit</label>
+          <div id="tasksWrap" class="space-y-2">
+            <div class="text-sm text-gray-500" id="tasksLoading">Loading channels...</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-6 flex items-center gap-3">
+        <button id="submitBtn" class="btn btn-primary" disabled>Submit Claim</button>
+        <button id="backBtn" class="btn btn-ghost">Go Back</button>
+      </div>
+
+      <p class="text-xs text-gray-500 mt-4">By submitting, you agree this is a demo interface for educational use. Replace with your own legal terms & backend.</p>
+    </section>
+
+    <!-- FAQ / Info -->
+    <section class="card">
+      <h3 class="font-extrabold text-lg mb-2">What is this?</h3>
+      <p class="text-sm text-gray-700">This is a <strong>front‑end demo</strong> replicating the look-and-feel of a “deposit claim” flow. It does not process money and stores claims locally in your browser for testing. Wire it to your backend or payment provider before using in production, and follow all applicable laws and platform rules.</p>
+    </section>
+  </main>
+
+  <!-- Claim History Modal -->
+  <dialog id="historyModal" class="rounded-2xl w-full max-w-2xl p-0">
+    <div class="p-6 card !rounded-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Your Claim History</h3>
+        <button class="btn btn-ghost" onclick="historyModal.close()">Close</button>
+      </div>
+      <div id="historyList" class="mt-4 space-y-3 text-sm max-h-[50vh] overflow-auto"></div>
+    </div>
+  </dialog>
+
+  <!-- Support Modal -->
+  <dialog id="supportModal" class="rounded-2xl w-full max-w-xl p-0">
+    <div class="p-6 card !rounded-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="text-lg font-extrabold">Customer Support</h3>
+        <button class="btn btn-ghost" onclick="supportModal.close()">Cancel</button>
+      </div>
+      <p class="text-sm text-gray-600 mt-1">Describe your issue. This demo will just log your message in your browser storage.</p>
+      <textarea id="supportMsg" class="mt-4 w-full border rounded-xl p-3" rows="5" placeholder="Type here..."></textarea>
+      <div class="mt-4 flex justify-end gap-2">
+        <button class="btn btn-ghost" onclick="supportModal.close()">Cancel</button>
+        <button id="supportSend" class="btn btn-primary">Send Message</button>
+      </div>
+    </div>
+  </dialog>
+
+  <footer class="max-w-5xl mx-auto px-4 py-10 text-center text-xs text-gray-500">
+    <p>© <span id="year"></span> Demo Claim UI. Built with Tailwind. No affiliation with any gambling or payment platform.</p>
+  </footer>
+
+  <script>
+    // JS from earlier (truncated for brevity in this preview)
+  </script>
+</body>
+</html>
